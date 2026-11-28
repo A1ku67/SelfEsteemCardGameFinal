@@ -1,258 +1,191 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static SelfEsteem.UIHelpers;
 
 namespace SelfEsteem
 {
-    /// <summary>Builds the whole UI in code so the game runs in any empty scene.</summary>
+    /// <summary>
+    /// Builds the game screen in code, so it works in any empty scene.
+    /// Layout is designed for 1920x1080 and scales to other sizes.
+    ///
+    ///  ┌───────────────── Self-Esteem bar ── Round / Energy / Resilience ─┐
+    ///  │                    [ Inner Critic's thought ]                    │
+    ///  │  Log                                                  How to play │
+    ///  │                                                       [End Turn]  │
+    ///  │                  [card] [card] [card]                             │
+    ///  └──────────────────────────────────────────────────────────────────┘
+    /// </summary>
     public class GameUI : MonoBehaviour
     {
         static readonly Color Background = new Color(0.13f, 0.14f, 0.22f);
         static readonly Color Panel = new Color(0.20f, 0.21f, 0.32f);
         static readonly Color CriticColor = new Color(0.30f, 0.24f, 0.36f);
         static readonly Color BarBack = new Color(0.08f, 0.08f, 0.14f);
-        static readonly Color BarFill = new Color(0.99f, 0.78f, 0.40f);
-        static readonly Color TextLight = new Color(0.95f, 0.95f, 0.98f);
-        static readonly Color TextDark = new Color(0.12f, 0.12f, 0.18f);
+        static readonly Color ThoughtRed = new Color(1f, 0.6f, 0.6f);
+        static readonly Color CalmGreen = new Color(0.6f, 1f, 0.7f);
+        static readonly Color SoftText = new Color(0.78f, 0.80f, 0.88f);
+
+        static readonly Vector2 TopLeft = new Vector2(0, 1), TopCenter = new Vector2(0.5f, 1), TopRight = new Vector2(1, 1);
+        static readonly Vector2 Left = new Vector2(0, 0.5f), Center = new Vector2(0.5f, 0.5f), Right = new Vector2(1, 0.5f);
 
         GameManager game;
-        Font font;
 
-        RectTransform esteemFill;
-        Text esteemText, statsText, thoughtText, intensityText, logText, pileText, overlayText;
-        RectTransform hand;
-        GameObject overlay;
+        // Things that change during the game
+        RectTransform esteemFill, hand;
+        Text esteemText, statsText, thoughtText, intensityText, logText, overlayText;
         Button endTurnButton;
+        GameObject overlay;
 
         public void Build(GameManager gm)
         {
             game = gm;
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Transform root = CreateCanvas();
 
+            Stretch(Box(root, "Background", Background));
+            BuildTopBar(root);
+            BuildCritic(root);
+            BuildSidePanels(root);
+            BuildHand(root);
+            BuildGameOverScreen(root);
+        }
+
+        Transform CreateCanvas()
+        {
+            // Needed for clicks to work
             if (FindObjectOfType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             if (Camera.main != null) Camera.main.backgroundColor = Background;
 
-            var canvasGo = new GameObject("CardGameCanvas", typeof(RectTransform));
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            var go = new GameObject("CardGameCanvas", typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            go.AddComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
-            canvasGo.AddComponent<GraphicRaycaster>();
-            var root = canvasGo.transform;
+            go.AddComponent<GraphicRaycaster>();
+            return go.transform;
+        }
 
-            Stretch(MakeImage(root, "Background", Background));
+        void BuildTopBar(Transform root)
+        {
+            var bar = Box(root, "TopBar", Panel);
+            PlaceWide(bar, 1, Vector2.zero, new Vector2(0, 130));
 
-            // --- Top bar: self-esteem meter and stats ---
-            var top = MakeImage(root, "TopBar", Panel);
-            Place(top, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 130));
+            var title = Label(bar, "SELF-ESTEEM", 34, TextAnchor.MiddleLeft, Gold, FontStyle.Bold);
+            Place(title.rectTransform, Left, new Vector2(40, 0), new Vector2(300, 60));
 
-            var title = MakeText(top, "SELF-ESTEEM", 34, TextAnchor.MiddleLeft, BarFill);
-            title.fontStyle = FontStyle.Bold;
-            Place(title.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(300, 60));
-
-            var barBack = MakeImage(top, "EsteemBar", BarBack);
-            Place(barBack, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(330, 0), new Vector2(800, 50));
-            esteemFill = MakeImage(barBack, "Fill", BarFill);
-            esteemFill.anchorMin = Vector2.zero;
-            esteemFill.anchorMax = new Vector2(0.5f, 1);
-            esteemFill.offsetMin = esteemFill.offsetMax = Vector2.zero;
-            esteemText = MakeText(barBack, "", 28, TextAnchor.MiddleCenter, TextLight);
-            esteemText.fontStyle = FontStyle.Bold;
+            var meter = Box(bar, "EsteemMeter", BarBack);
+            Place(meter, Left, new Vector2(330, 0), new Vector2(800, 50));
+            esteemFill = Box(meter, "Fill", Gold);
+            Stretch(esteemFill); // width is set in Refresh()
+            esteemText = Label(meter, "", 28, TextAnchor.MiddleCenter, TextLight, FontStyle.Bold);
             esteemText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.6f);
             Stretch(esteemText.rectTransform);
 
-            statsText = MakeText(top, "", 30, TextAnchor.MiddleRight, TextLight);
-            Place(statsText.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(700, 80));
+            statsText = Label(bar, "", 30, TextAnchor.MiddleRight, TextLight);
+            Place(statsText.rectTransform, Right, new Vector2(-40, 0), new Vector2(700, 80));
+        }
 
-            // --- Inner Critic's thought ---
-            var critic = MakeImage(root, "InnerCritic", CriticColor);
-            Place(critic, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(640, 270));
+        void BuildCritic(Transform root)
+        {
+            var critic = Box(root, "InnerCritic", CriticColor);
+            Place(critic, TopCenter, new Vector2(0, -160), new Vector2(640, 250));
             critic.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(6, -6);
 
-            var criticLabel = MakeText(critic, "YOUR INNER CRITIC SAYS", 22, TextAnchor.UpperCenter, new Color(0.85f, 0.75f, 0.95f));
-            Place(criticLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(0, 30));
+            var heading = Label(critic, "YOUR INNER CRITIC SAYS", 22, TextAnchor.UpperCenter, new Color(0.85f, 0.75f, 0.95f));
+            PlaceWide(heading.rectTransform, 1, new Vector2(0, -18), new Vector2(0, 30));
 
-            thoughtText = MakeText(critic, "", 34, TextAnchor.MiddleCenter, TextLight);
-            thoughtText.fontStyle = FontStyle.Italic;
-            Place(thoughtText.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(-60, -120));
+            thoughtText = Label(critic, "", 34, TextAnchor.MiddleCenter, TextLight, FontStyle.Italic);
+            Place(thoughtText.rectTransform, Center, new Vector2(0, 5), new Vector2(580, 130));
 
-            intensityText = MakeText(critic, "", 30, TextAnchor.LowerCenter, new Color(1f, 0.6f, 0.6f));
-            intensityText.fontStyle = FontStyle.Bold;
-            Place(intensityText.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(0, 40));
+            intensityText = Label(critic, "", 30, TextAnchor.LowerCenter, ThoughtRed, FontStyle.Bold);
+            PlaceWide(intensityText.rectTransform, 0, new Vector2(0, 18), new Vector2(0, 40));
+        }
 
-            // --- Log (left) ---
-            var logPanel = MakeImage(root, "Log", new Color(0, 0, 0, 0.2f));
-            Place(logPanel, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(30, 110), new Vector2(460, 330));
-            logText = MakeText(logPanel, "", 22, TextAnchor.LowerLeft, new Color(0.8f, 0.82f, 0.9f));
-            Place(logText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-30, -30));
+        void BuildSidePanels(Transform root)
+        {
+            // Log (left)
+            var logPanel = Box(root, "Log", new Color(0, 0, 0, 0.2f));
+            Place(logPanel, Left, new Vector2(30, 90), new Vector2(460, 330));
+            logText = Label(logPanel, "", 22, TextAnchor.LowerLeft, SoftText);
+            Place(logText.rectTransform, Center, Vector2.zero, new Vector2(430, 300));
 
-            // --- Help (right) ---
-            var help = MakeText(root,
-                "HOW TO PLAY\n\nEach round the critic sends a thought.\nSpend Energy to play cards.\n\nWhen you End Turn, the thought's\nremaining strength hurts your\nSelf-Esteem (Resilience blocks it).\n\nReach " + GameManager.MaxEsteem + " Self-Esteem to win.",
-                21, TextAnchor.UpperLeft, new Color(0.75f, 0.77f, 0.86f));
-            Place(help.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-30, 160), new Vector2(400, 300));
+            // How to play (right)
+            var help = Label(root,
+                "HOW TO PLAY\n\n" +
+                "Each round the critic sends a thought.\n" +
+                $"You get {GameSettings.EnergyPerTurn} Energy and your hand fills\nback up to {GameSettings.HandSize} cards.\n\n" +
+                "When you End Turn, the thought's\nremaining strength hurts your\nSelf-Esteem (Resilience blocks it).\n\n" +
+                $"Reach {GameSettings.MaxEsteem} Self-Esteem to win.",
+                21, TextAnchor.UpperLeft, SoftText);
+            Place(help.rectTransform, Right, new Vector2(-30, 150), new Vector2(400, 320));
 
-            // --- End turn button (right) ---
-            endTurnButton = MakeButton(root, "End Turn", new Color(0.55f, 0.85f, 0.60f), game.EndTurn);
-            Place((RectTransform)endTurnButton.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-60, -60), new Vector2(280, 100));
+            // End Turn button (right)
+            endTurnButton = UIHelpers.Button(root, "End Turn", new Color(0.55f, 0.85f, 0.60f), game.EndTurn);
+            Place((RectTransform)endTurnButton.transform, Right, new Vector2(-60, -70), new Vector2(280, 100));
+        }
 
-            pileText = MakeText(root, "", 22, TextAnchor.MiddleRight, new Color(0.75f, 0.77f, 0.86f));
-            Place(pileText.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-60, -140), new Vector2(400, 40));
-
-            // --- Hand (bottom) ---
+        void BuildHand(Transform root)
+        {
             hand = new GameObject("Hand", typeof(RectTransform)).GetComponent<RectTransform>();
             hand.SetParent(root, false);
-            Place(hand, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(0, 340));
-            var layout = hand.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.spacing = 24;
-            layout.childControlWidth = layout.childControlHeight = false;
-            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            PlaceWide(hand, 0, new Vector2(0, 30), new Vector2(0, CardView.CardSize.y));
 
-            // --- Game over overlay ---
-            var overlayRect = MakeImage(root, "Overlay", new Color(0, 0, 0, 0.75f));
-            Stretch(overlayRect);
-            overlay = overlayRect.gameObject;
-            overlayText = MakeText(overlayRect, "", 56, TextAnchor.MiddleCenter, TextLight);
-            overlayText.fontStyle = FontStyle.Bold;
-            Place(overlayText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(1400, 260));
-            var again = MakeButton(overlayRect, "Play Again", BarFill, game.NewGame);
-            Place((RectTransform)again.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(320, 100));
+            // Lines the cards up side by side, centred
+            var row = hand.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.spacing = 24;
+            row.childControlWidth = row.childControlHeight = false;
+            row.childForceExpandWidth = row.childForceExpandHeight = false;
+        }
+
+        void BuildGameOverScreen(Transform root)
+        {
+            var dim = Box(root, "GameOver", new Color(0, 0, 0, 0.75f));
+            Stretch(dim);
+            overlay = dim.gameObject;
+
+            overlayText = Label(dim, "", 56, TextAnchor.MiddleCenter, TextLight, FontStyle.Bold);
+            Place(overlayText.rectTransform, Center, new Vector2(0, 80), new Vector2(1400, 260));
+
+            var again = UIHelpers.Button(dim, "Play Again", Gold, game.NewGame);
+            Place((RectTransform)again.transform, Center, new Vector2(0, -120), new Vector2(320, 100));
+
             overlay.SetActive(false);
         }
 
+        /// <summary>Redraws everything from the GameManager's current state. Called after every action.</summary>
         public void Refresh()
         {
             if (game == null) return;
 
-            float pct = (float)game.Esteem / GameManager.MaxEsteem;
-            esteemFill.anchorMax = new Vector2(pct, 1);
-            esteemText.text = $"{game.Esteem} / {GameManager.MaxEsteem}";
+            // Self-Esteem meter
+            esteemFill.anchorMax = new Vector2((float)game.Esteem / GameSettings.MaxEsteem, 1);
+            esteemText.text = $"{game.Esteem} / {GameSettings.MaxEsteem}";
+            statsText.text = $"Round {game.Round}     Energy {game.Energy}/{GameSettings.EnergyPerTurn}     Resilience {game.Resilience}";
 
-            statsText.text = $"Round {game.Round}     Energy {game.Energy}/{GameManager.EnergyPerTurn}     Resilience {game.Resilience}";
-
-            thoughtText.text = game.Thought != null ? game.Thought.Text : "";
-            intensityText.text = game.ThoughtIntensity > 0
-                ? $"Strength {game.ThoughtIntensity}" + (game.ThoughtIntensity < game.Thought.Intensity ? $"  (was {game.Thought.Intensity})" : "")
-                : "Silenced!";
-            intensityText.color = game.ThoughtIntensity > 0 ? new Color(1f, 0.6f, 0.6f) : new Color(0.6f, 1f, 0.7f);
+            // Critic's thought
+            thoughtText.text = game.Thought?.Text ?? "";
+            bool silenced = game.ThoughtIntensity <= 0;
+            bool weakened = game.Thought != null && game.ThoughtIntensity < game.Thought.Intensity;
+            intensityText.text = silenced ? "Silenced!"
+                               : $"Strength {game.ThoughtIntensity}" + (weakened ? $"  (was {game.Thought.Intensity})" : "");
+            intensityText.color = silenced ? CalmGreen : ThoughtRed;
 
             logText.text = string.Join("\n", game.Log);
-            pileText.text = $"Draw pile {game.DrawPile.Count}   Discard {game.DiscardPile.Count}";
 
+            // Rebuild the hand
             for (int i = hand.childCount - 1; i >= 0; i--) Destroy(hand.GetChild(i).gameObject);
-            foreach (var card in game.Hand) MakeCard(card);
+            foreach (var card in game.Hand) CardView.Create(hand, card, game);
 
+            // Game over screen
             endTurnButton.interactable = !game.GameOver;
             overlay.SetActive(game.GameOver);
-            if (game.GameOver)
-                overlayText.text = game.Won
-                    ? $"You believe in yourself!\n<size=32>The critic went quiet after {game.Round} rounds.</size>"
-                    : "The critic got loud this time.\n<size=32>Be kind to yourself and try again.</size>";
-            overlay.transform.SetAsLastSibling();
+            overlayText.text = game.Won
+                ? $"You believe in yourself!\n<size=32>The critic went quiet after {game.Round} rounds.</size>"
+                : "The critic got loud this time.\n<size=32>Be kind to yourself and try again.</size>";
         }
-
-        void MakeCard(CardData card)
-        {
-            bool playable = game.CanPlay(card);
-
-            var rect = MakeImage(hand, card.Title, card.Color);
-            rect.sizeDelta = new Vector2(220, 310);
-            rect.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(5, -5);
-            var group = rect.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = playable ? 1f : 0.45f;
-
-            var button = rect.gameObject.AddComponent<Button>();
-            button.interactable = playable;
-            button.onClick.AddListener(() => game.Play(card));
-            if (playable) rect.gameObject.AddComponent<CardHover>();
-
-            var cost = MakeImage(rect, "Cost", TextDark);
-            Place(cost, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(26, -26), new Vector2(46, 46));
-            var costText = MakeText(cost, card.Cost.ToString(), 30, TextAnchor.MiddleCenter, BarFill);
-            costText.fontStyle = FontStyle.Bold;
-            Stretch(costText.rectTransform);
-
-            var title = MakeText(rect, card.Title, 25, TextAnchor.MiddleCenter, TextDark);
-            title.fontStyle = FontStyle.Bold;
-            Place(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -50), new Vector2(-24, 70));
-
-            var rules = MakeText(rect, card.RulesText(), 21, TextAnchor.MiddleCenter, TextDark);
-            Place(rules.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -5), new Vector2(-24, 110));
-
-            var flavor = MakeText(rect, card.Flavor, 18, TextAnchor.LowerCenter, new Color(0.12f, 0.12f, 0.18f, 0.7f));
-            flavor.fontStyle = FontStyle.Italic;
-            Place(flavor.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(-24, 60));
-        }
-
-        // ---------- helpers ----------
-
-        RectTransform MakeImage(Transform parent, string name, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            go.AddComponent<Image>().color = color;
-            return (RectTransform)go.transform;
-        }
-
-        Text MakeText(Transform parent, string content, int size, TextAnchor anchor, Color color)
-        {
-            var go = new GameObject("Text", typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = font;
-            t.text = content;
-            t.fontSize = size;
-            t.alignment = anchor;
-            t.color = color;
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        Button MakeButton(Transform parent, string label, Color color, UnityEngine.Events.UnityAction onClick)
-        {
-            var rect = MakeImage(parent, label, color);
-            rect.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4, -4);
-            var button = rect.gameObject.AddComponent<Button>();
-            button.onClick.AddListener(onClick);
-            rect.gameObject.AddComponent<CardHover>();
-            var text = MakeText(rect, label, 34, TextAnchor.MiddleCenter, TextDark);
-            text.fontStyle = FontStyle.Bold;
-            Stretch(text.rectTransform);
-            return button;
-        }
-
-        static void Place(RectTransform r, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 size)
-        {
-            r.anchorMin = anchorMin;
-            r.anchorMax = anchorMax;
-            r.pivot = pivot;
-            r.anchoredPosition = position;
-            r.sizeDelta = size;
-        }
-
-        static void Stretch(RectTransform r)
-        {
-            r.anchorMin = Vector2.zero;
-            r.anchorMax = Vector2.one;
-            r.offsetMin = r.offsetMax = Vector2.zero;
-        }
-    }
-
-    /// <summary>Little scale-up when the mouse is over a card or button.</summary>
-    public class CardHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
-    {
-        Vector3 target = Vector3.one;
-
-        void Update() => transform.localScale = Vector3.Lerp(transform.localScale, target, Time.unscaledDeltaTime * 15f);
-        public void OnPointerEnter(PointerEventData e) => target = Vector3.one * 1.08f;
-        public void OnPointerExit(PointerEventData e) => target = Vector3.one;
     }
 }
