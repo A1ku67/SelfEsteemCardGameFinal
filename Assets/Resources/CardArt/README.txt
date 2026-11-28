@@ -6,7 +6,7 @@ Name each file after the card's ArtName in Assets/Scripts/CardGame/CardLibrary.c
   Virtue.png
   Love.png
   Patience.png
-  Determination.png
+  Overcome.png
 
 In Unity, click the PNG and check "Texture Type" is "Sprite (2D and UI)" (it should be by default).
 Until a picture exists, the card shows an "Image goes here" placeholder box.

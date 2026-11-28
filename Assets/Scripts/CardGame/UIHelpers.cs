@@ -43,6 +43,41 @@ namespace SelfEsteem
             return text;
         }
 
+        /// <summary>
+        /// Pixel-style text (see PixelFont). scale = how big each font pixel is on screen.
+        /// maxWidth = widest a line can be on screen before it wraps. Has a 1-pixel dark shadow so it
+        /// stays readable on top of the background.
+        /// </summary>
+        public static RawImage PixelLabel(Transform parent, string content, int scale, Color color, float maxWidth)
+        {
+            var go = new GameObject("PixelText", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var image = go.AddComponent<RawImage>();
+            image.color = color;
+            image.raycastTarget = false;
+            go.AddComponent<LayoutElement>(); // tells layout groups how big it is
+
+            var shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.85f);
+            shadow.effectDistance = new Vector2(scale, -scale);
+
+            SetPixelText(image, content, scale, maxWidth);
+            return image;
+        }
+
+        /// <summary>Changes the words on a PixelLabel (e.g. a number that goes up and down).</summary>
+        public static void SetPixelText(RawImage label, string content, int scale, float maxWidth)
+        {
+            var texture = PixelFont.Render(content, Mathf.FloorToInt(maxWidth / scale));
+            var size = new Vector2(texture.width, texture.height) * scale;
+
+            label.texture = texture;
+            label.rectTransform.sizeDelta = size;
+            var layout = label.GetComponent<LayoutElement>();
+            layout.preferredWidth = size.x;
+            layout.preferredHeight = size.y;
+        }
+
         /// <summary>A clickable button with a label.</summary>
         public static Button Button(Transform parent, string label, Color color, UnityAction onClick)
         {
@@ -53,6 +88,67 @@ namespace SelfEsteem
             button.onClick.AddListener(onClick);
             Stretch(Label(rect, label, 34, TextAnchor.MiddleCenter, TextDark, FontStyle.Bold).rectTransform);
             return button;
+        }
+
+        /// <summary>
+        /// A pixel-art button: coloured inside, a darker strip along the bottom for depth,
+        /// a white pixel outline with rounded corners, and white pixel text.
+        /// pixel = size of one "art pixel" on screen.
+        /// </summary>
+        public static Button PixelButton(Transform parent, string label, Color color, UnityAction onClick,
+                                         int pixel = 4, int textScale = 4)
+        {
+            var root = new GameObject(label, typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(parent, false);
+
+            // Coloured inside, one pixel in from the outline
+            var fill = Box(root, "Fill", color);
+            Stretch(fill);
+            fill.offsetMin = new Vector2(pixel, pixel);
+            fill.offsetMax = new Vector2(-pixel, -pixel);
+
+            // Darker strip along the bottom, so the button looks raised
+            var shade = Box(fill, "Shade", Color.Lerp(color, Color.black, 0.35f));
+            shade.anchorMin = Vector2.zero;
+            shade.anchorMax = new Vector2(1, 0);
+            shade.pivot = new Vector2(0.5f, 0);
+            shade.offsetMin = Vector2.zero;
+            shade.offsetMax = new Vector2(0, pixel * 2);
+
+            PixelOutline(root, pixel, Color.white);
+
+            // Label, nudged up a little so it sits above the dark strip
+            var text = PixelLabel(root, label, textScale, Color.white, 2000);
+            text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            text.rectTransform.anchoredPosition = new Vector2(0, pixel / 2f);
+
+            root.gameObject.AddComponent<CardHover>(); // grows slightly on hover
+            var button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = fill.GetComponent<Image>(); // darkens when you press it
+            button.onClick.AddListener(onClick);
+            return button;
+        }
+
+        /// <summary>
+        /// Draws a white (or any colour) pixel outline around the inside edge of a rectangle.
+        /// The 4 edges stop short of the corners, which gives a rounded pixel-art look.
+        /// </summary>
+        public static void PixelOutline(RectTransform target, int pixel, Color color)
+        {
+            Edge(target, pixel, color, new Vector2(0, 1), new Vector2(1, 1), new Vector2(pixel, -pixel), new Vector2(-pixel, 0)); // top
+            Edge(target, pixel, color, new Vector2(0, 0), new Vector2(1, 0), new Vector2(pixel, 0), new Vector2(-pixel, pixel));  // bottom
+            Edge(target, pixel, color, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, pixel), new Vector2(pixel, -pixel));  // left
+            Edge(target, pixel, color, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-pixel, pixel), new Vector2(0, -pixel)); // right
+        }
+
+        static void Edge(RectTransform target, int pixel, Color color, Vector2 anchorMin, Vector2 anchorMax,
+                         Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var edge = Box(target, "Outline", color);
+            edge.anchorMin = anchorMin;
+            edge.anchorMax = anchorMax;
+            edge.offsetMin = offsetMin;
+            edge.offsetMax = offsetMax;
         }
 
         /// <summary>

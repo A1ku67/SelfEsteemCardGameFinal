@@ -7,10 +7,8 @@ namespace SelfEsteem
     /// <summary>
     /// Draws one card in your hand.
     ///
-    ///   ┌────────────────┐
-    ///   │ Title          │  <- info box: only shows while the mouse is over the card
-    ///   │ Cost / rules   │
-    ///   └────────────────┘
+    ///     TITLE            <- white pixel text, no box: only shows while the mouse is over the card
+    ///     cost / rules
     ///   ┌──────────┐
     ///   │          │
     ///   │ PICTURE  │  <- the whole card is the PNG from Assets/Resources/CardArt/<ArtName>.png
@@ -22,10 +20,12 @@ namespace SelfEsteem
         // Card size on screen. The art is 52x65 pixels, so this is exactly 5x bigger.
         public static readonly Vector2 CardSize = new Vector2(260, 325);
 
-        // Info box above the card
-        const float InfoWidth = 300;
-        const float InfoGap = 14; // space between the card and the info box
-        static readonly Color InfoBackground = new Color(0.08f, 0.08f, 0.14f, 0.95f);
+        // Info text above the card (white pixel text, no box)
+        const float InfoWidth = 320; // lines wrap if they get wider than this
+        const float InfoGap = 16;    // space between the card and the text
+        const int TitleScale = 5;    // pixel text sizes
+        const int TextScale = 3;
+        const int FlavorScale = 2;
 
         public static void Create(Transform parent, CardData card, GameManager game)
         {
@@ -54,37 +54,34 @@ namespace SelfEsteem
 
         static GameObject CreateInfoBox(RectTransform cardRect, CardData card, bool playable)
         {
-            var info = Box(cardRect, "Info", InfoBackground);
+            // An invisible holder (no box) for the lines of white pixel text
+            var info = new GameObject("Info", typeof(RectTransform)).GetComponent<RectTransform>();
+            info.SetParent(cardRect, false);
             info.anchorMin = info.anchorMax = new Vector2(0.5f, 1); // sits on top of the card...
             info.pivot = new Vector2(0.5f, 0);                      // ...growing upwards
             info.anchoredPosition = new Vector2(0, InfoGap);
             info.sizeDelta = new Vector2(InfoWidth, 0);
-            info.gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.25f);
 
-            // The box ignores the card's fade and never blocks the mouse
+            // The text ignores the card's fade and never blocks the mouse
             var group = info.gameObject.AddComponent<CanvasGroup>();
             group.ignoreParentGroups = true;
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            // Stack the text lines and size the box to fit them
+            // Stack the lines on top of each other, centred, and size the holder to fit them
             var stack = info.gameObject.AddComponent<VerticalLayoutGroup>();
-            stack.padding = new RectOffset(16, 16, 12, 14);
-            stack.spacing = 6;
-            stack.childAlignment = TextAnchor.UpperCenter;
+            stack.spacing = 10;
+            stack.childAlignment = TextAnchor.LowerCenter;
             stack.childControlWidth = stack.childControlHeight = true;
-            stack.childForceExpandWidth = true;
-            stack.childForceExpandHeight = false;
+            stack.childForceExpandWidth = stack.childForceExpandHeight = false;
             info.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            Label(info, card.Title, 28, TextAnchor.MiddleCenter, Gold, FontStyle.Bold);
-
-            string costLine = card.Cost == 1 ? "Cost: 1 Energy" : $"Cost: {card.Cost} Energy";
-            if (!playable) costLine += "  <color=#ff9999>(not enough)</color>";
-            Label(info, costLine, 20, TextAnchor.MiddleCenter, new Color(0.8f, 0.82f, 0.9f));
-
-            Label(info, card.RulesText(), 22, TextAnchor.MiddleCenter, TextLight);
-            Label(info, card.Flavor, 18, TextAnchor.MiddleCenter, new Color(0.75f, 0.77f, 0.86f), FontStyle.Italic);
+            // Text sizes: each number is how many screen pixels one font pixel becomes
+            PixelLabel(info, card.Title, TitleScale, Color.white, InfoWidth);
+            PixelLabel(info, card.Cost == 1 ? "Cost: 1 Energy" : $"Cost: {card.Cost} Energy", TextScale, Color.white, InfoWidth);
+            if (!playable) PixelLabel(info, "(not enough energy)", TextScale, Color.white, InfoWidth);
+            PixelLabel(info, card.RulesText(), TextScale, Color.white, InfoWidth);
+            PixelLabel(info, card.Flavor, FlavorScale, Color.white, InfoWidth);
 
             info.gameObject.SetActive(false); // hidden until you hover
             return info.gameObject;

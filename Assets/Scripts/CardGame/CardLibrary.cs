@@ -48,11 +48,12 @@ namespace SelfEsteem
             },
             new CardData
             {
-                Title = "Determination",
-                Flavor = "The critic doesn't get the final word.",
-                ArtName = "Determination",
+                Title = "Overcome",
+                Flavor = "Your phone doesn't get the final word.",
+                ArtName = "Overcome",
                 Cost = 2,
                 Silence = true,
+                Esteem = 1,
             },
         };
 

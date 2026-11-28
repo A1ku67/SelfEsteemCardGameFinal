@@ -4,14 +4,15 @@ using UnityEngine;
 namespace SelfEsteem.EditorTools
 {
     /// <summary>
-    /// Any image dropped into Assets/Resources/CardArt/ is automatically set up as a crisp pixel-art sprite
-    /// (no blurring, no compression), so you don't have to change import settings by hand.
+    /// Any image dropped anywhere inside Assets/Resources/ (cards, backgrounds, enemies...) is automatically
+    /// set up as a crisp pixel-art sprite (no blurring, no compression), so you don't have to change
+    /// import settings by hand.
     /// </summary>
     public class CardArtImporter : AssetPostprocessor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("/Resources/" + GameSettings.CardArtFolder + "/")) return;
+            if (!assetPath.StartsWith("Assets/Resources/")) return;
 
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
