@@ -4,17 +4,7 @@ using static SelfEsteem.UIHelpers;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// Draws one card in your hand.
-    ///
-    ///     TITLE            <- white pixel text, no box: only shows while the mouse is over the card
-    ///     cost / rules
-    ///   ┌──────────┐
-    ///   │          │
-    ///   │ PICTURE  │  <- the whole card is the PNG from Assets/Resources/CardArt/<ArtName>.png
-    ///   │          │     (plain white until that PNG exists)
-    ///   └──────────┘
-    /// </summary>
+    /// <summary>Draws a card in the hand.</summary>
     public static class CardView
     {
         // Card size on screen. The art is 52x65 pixels, so this is exactly 5x bigger.
@@ -25,7 +15,8 @@ namespace SelfEsteem
         const float InfoGap = 16;    // space between the card and the text
         const int TitleScale = 5;    // pixel text sizes
         const int TextScale = 3;
-        const int FlavorScale = 2;
+        static readonly Color CostColor = new Color(1f, 0.85f, 0.4f);         // gold
+        static readonly Color CantAffordColor = new Color(1f, 0.45f, 0.45f);  // red
 
         public static void Create(Transform parent, CardData card, GameManager game)
         {
@@ -76,18 +67,17 @@ namespace SelfEsteem
             stack.childForceExpandWidth = stack.childForceExpandHeight = false;
             info.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // Text sizes: each number is how many screen pixels one font pixel becomes
-            PixelLabel(info, card.Title, TitleScale, Color.white, InfoWidth);
-            PixelLabel(info, card.Cost == 1 ? "Cost: 1 Energy" : $"Cost: {card.Cost} Energy", TextScale, Color.white, InfoWidth);
-            if (!playable) PixelLabel(info, "(not enough energy)", TextScale, Color.white, InfoWidth);
-            PixelLabel(info, card.RulesText(), TextScale, Color.white, InfoWidth);
-            PixelLabel(info, card.Flavor, FlavorScale, Color.white, InfoWidth);
+            // Just three things: name, cost (red if you can't afford it), what it does
+            PixelLabel(info, card.Title, TitleScale, Color.white, InfoWidth, outline: true);
+            string cost = card.Cost == 0 ? "Free" : $"{card.Cost} Energy";
+            PixelLabel(info, cost, TextScale, playable ? CostColor : CantAffordColor, InfoWidth, outline: true);
+            PixelLabel(info, card.RulesText(), TextScale, Color.white, InfoWidth, outline: true);
 
             info.gameObject.SetActive(false); // hidden until you hover
             return info.gameObject;
         }
 
-        /// <summary>Loads Assets/Resources/CardArt/&lt;name&gt;.png. Returns null if it isn't there yet.</summary>
+        /// <summary>Loads card art.</summary>
         static Sprite LoadArt(string artName)
         {
             if (string.IsNullOrEmpty(artName)) return null;

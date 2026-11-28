@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>A negative thought sent by the enemy (the phone). Its Intensity is how much it hurts.</summary>
+    /// <summary>An insult and its damage.</summary>
     public class ThoughtData
     {
         public string Text;
         public int Intensity;
     }
 
-    /// <summary>What the phone says when it attacks, and how hard it hits.</summary>
+    /// <summary>Phone insults.</summary>
     public static class EnemyThoughts
     {
         // Add or change lines here.
@@ -27,7 +27,7 @@ namespace SelfEsteem
             "\"I always mess things up.\"",
         };
 
-        /// <summary>A random line with random damage between EnemyMinDamage and EnemyMaxDamage (see GameSettings).</summary>
+        /// <summary>Random insult.</summary>
         public static ThoughtData Next()
         {
             return new ThoughtData

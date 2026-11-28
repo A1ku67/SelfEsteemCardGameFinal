@@ -3,19 +3,7 @@ using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// The rules of the game.
-    ///
-    /// 1. Every 2nd turn the enemy (your phone) sends a negative thought that deals 1-2 damage.
-    ///    On the turns in between it is charging up.
-    /// 2. Each turn your hand is topped up to 3 cards and you get 3 energy.
-    /// 3. Play cards to weaken the thought and build yourself up.
-    /// 4. "Let it slide..." (end turn): if the phone is attacking, whatever damage is left (minus your Resilience)
-    ///    is taken off your Self-Esteem. Cards you didn't play stay in your hand for next turn.
-    /// 5. Reach MaxEsteem to win. Drop to 0 and you lose.
-    ///
-    /// The numbers live in GameSettings.cs, the cards in CardLibrary.cs.
-    /// </summary>
+    /// <summary>Game rules and turn flow.</summary>
     public class GameManager : MonoBehaviour
     {
         // --- Current state (the UI reads these) ---
@@ -53,7 +41,7 @@ namespace SelfEsteem
             Hand.Clear();
             Log.Clear();
 
-            AddLog("Your phone lights up. Time to push back.");
+            AddLog("Game start!");
             StartRound();
         }
 
@@ -70,13 +58,13 @@ namespace SelfEsteem
             {
                 Thought = EnemyThoughts.Next();
                 ThoughtIntensity = Thought.Intensity;
-                AddLog($"Turn {Round}: your phone says {Thought.Text} ({ThoughtIntensity} damage)");
+                AddLog($"Turn {Round}: phone attacks!");
             }
             else
             {
                 Thought = null;
                 ThoughtIntensity = 0;
-                AddLog($"Turn {Round}: your phone is charging up...");
+                AddLog($"Turn {Round}: phone charging");
             }
 
             ui.Refresh();
@@ -84,7 +72,7 @@ namespace SelfEsteem
 
         public bool CanPlay(CardData card) => !GameOver && card.Cost <= Energy;
 
-        /// <summary>Called when you click a card.</summary>
+        /// <summary>Plays a card.</summary>
         public void Play(CardData card)
         {
             if (!CanPlay(card) || !Hand.Contains(card)) return;
@@ -93,20 +81,19 @@ namespace SelfEsteem
             Hand.Remove(card);
 
             // Apply each effect the card has.
-            if (card.Silence) ThoughtIntensity = 0;
-            ThoughtIntensity = Mathf.Max(0, ThoughtIntensity - card.Reduce);
+            if (card.BlockAll) ThoughtIntensity = 0;
+            ThoughtIntensity = Mathf.Max(0, ThoughtIntensity - card.Block);
             Esteem = Mathf.Min(GameSettings.MaxEsteem, Esteem + card.Esteem);
             Resilience += card.Resilience;
-            Energy += card.Energy;
             DrawCards(card.Draw);
 
-            AddLog($"You played {card.Title}.");
+            AddLog($"Played {card.Title}");
 
             if (Esteem >= GameSettings.MaxEsteem) EndGame(won: true);
             ui.Refresh();
         }
 
-        /// <summary>Called by the "Let it slide..." (end turn) button.</summary>
+        /// <summary>Ends the turn.</summary>
         public void EndTurn()
         {
             if (GameOver) return;
@@ -122,9 +109,9 @@ namespace SelfEsteem
                 damage -= blocked;
                 Esteem = Mathf.Max(0, Esteem - damage);
 
-                if (damage == 0) AddLog("The thought passed without hurting you.");
-                else if (blocked > 0) AddLog($"Resilience blocked {blocked}. The thought still stung for {damage}.");
-                else AddLog($"The thought stung for {damage}.");
+                if (damage == 0) AddLog("Blocked it!");
+                else if (blocked > 0) AddLog($"Blocked {blocked}, lost {damage}");
+                else AddLog($"Lost {damage} Self-Esteem");
 
                 if (Esteem <= 0)
                 {
@@ -141,11 +128,10 @@ namespace SelfEsteem
         {
             GameOver = true;
             Won = won;
-            AddLog(won ? "You believe in yourself. The phone goes quiet."
-                       : "The phone won this time. Be gentle with yourself and try again.");
+            AddLog(won ? "You win!" : "You lost...");
         }
 
-        /// <summary>Adds random cards to your hand (duplicates allowed), never going over MaxHandSize.</summary>
+        /// <summary>Draws cards.</summary>
         void DrawCards(int count)
         {
             for (int i = 0; i < count && Hand.Count < GameSettings.MaxHandSize; i++)

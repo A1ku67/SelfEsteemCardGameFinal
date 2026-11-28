@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// Plays the background music on a loop for the whole game.
-    /// The track and volume are set in GameSettings.cs.
-    /// </summary>
+    /// <summary>Loops the background music.</summary>
     public class MusicPlayer : MonoBehaviour
     {
         void Start()

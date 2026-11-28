@@ -3,10 +3,7 @@ using UnityEngine.UI;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// Plays a sprite sheet (frames side by side, left to right) on a UI Image, looping forever.
-    /// Also has a little Shake() for when the enemy attacks.
-    /// </summary>
+    /// <summary>Plays a sprite sheet and can shake.</summary>
     [RequireComponent(typeof(Image))]
     public class SpriteAnimator : MonoBehaviour
     {
@@ -21,7 +18,7 @@ namespace SelfEsteem
         const float ShakeDuration = 0.4f;
         const float ShakeStrength = 12f;
 
-        /// <summary>Cuts the sheet into equal frames and starts playing them.</summary>
+        /// <summary>Starts the animation.</summary>
         public void Play(Texture2D sheet, int frameCount, float fps)
         {
             sheet.filterMode = FilterMode.Point; // keep pixel art sharp

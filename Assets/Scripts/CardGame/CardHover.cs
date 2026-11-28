@@ -3,10 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// When the mouse is over a card or button it grows a little,
-    /// and (for cards) its info box above it appears.
-    /// </summary>
+    /// <summary>Grows on hover and shows card info.</summary>
     public class CardHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         const float HoverScale = 1.08f;

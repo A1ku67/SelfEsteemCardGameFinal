@@ -1,19 +1,14 @@
-using System.Text;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// Describes one card. Every effect is optional: leave it at 0 / false and the card
-    /// just doesn't do that thing. A card can mix several effects.
-    /// The actual cards are listed in CardLibrary.cs.
-    /// </summary>
+    /// <summary>One card's stats.</summary>
     [System.Serializable]
     public class CardData
     {
         // --- What the card looks like ---
-        public string Title;     // name shown in the info box when you hover
-        public string Flavor;    // small italic line in the info box
+        public string Title;     // name shown above the card when you hover
         public string ArtName;   // picture file name (no ".png") in Assets/Resources/CardArt/ - it fills the whole card
 
         // --- What it costs ---
@@ -21,26 +16,24 @@ namespace SelfEsteem
 
         // --- What it does ---
         public int Esteem;       // gain this much Self-Esteem
-        public int Reduce;       // weaken the critic's thought by this much
-        public int Resilience;   // gain a shield that blocks damage and lasts between rounds
+        public int Block;        // block this much of the phone's attack this turn
+        public bool BlockAll;    // block the phone's whole attack this turn
+        public int Resilience;   // gain Resilience: blocks future damage and lasts until it's used up
         public int Draw;         // draw this many extra cards
-        public int Energy;       // gain this much energy this round
-        public bool Silence;     // cancel the critic's thought completely
 
-        /// <summary>Makes a separate copy, so two of the same card in your hand are two different objects.</summary>
+        /// <summary>Copies the card.</summary>
         public CardData Copy() => (CardData)MemberwiseClone();
 
-        /// <summary>The rules text printed on the card, built from the effects above.</summary>
+        /// <summary>Card effect text.</summary>
         public string RulesText()
         {
-            var text = new StringBuilder();
-            if (Silence) text.AppendLine("Silence the thought completely.");
-            if (Reduce > 0) text.AppendLine($"Weaken the thought by {Reduce}.");
-            if (Esteem > 0) text.AppendLine($"+{Esteem} Self-Esteem.");
-            if (Resilience > 0) text.AppendLine($"+{Resilience} Resilience.");
-            if (Energy > 0) text.AppendLine($"+{Energy} Energy.");
-            if (Draw > 0) text.AppendLine(Draw == 1 ? "Draw 1 card." : $"Draw {Draw} cards.");
-            return text.ToString().TrimEnd();
+            var lines = new List<string>();
+            if (BlockAll) lines.Add("Block all damage");
+            if (Block > 0) lines.Add($"Block {Block} damage");
+            if (Esteem > 0) lines.Add($"+{Esteem} Self-Esteem");
+            if (Resilience > 0) lines.Add($"+{Resilience} Resilience");
+            if (Draw > 0) lines.Add(Draw == 1 ? "Draw 1 card" : $"Draw {Draw} cards");
+            return string.Join("\n", lines);
         }
     }
 }

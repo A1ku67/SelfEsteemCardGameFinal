@@ -4,13 +4,7 @@ using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// A tiny built-in pixel font (5x7 letters, all capitals). It turns a string into a small white
-    /// picture, which the UI then shows scaled up with sharp pixels. Use UIHelpers.PixelLabel to put
-    /// pixel text on screen.
-    ///
-    /// To add or redraw a letter, edit its 7 rows below: '#' is a lit pixel, '.' is empty.
-    /// </summary>
+    /// <summary>Built-in 5x7 pixel font.</summary>
     public static class PixelFont
     {
         public const int GlyphHeight = 7;
@@ -75,19 +69,30 @@ namespace SelfEsteem
         // Same text is drawn many times (the hand is rebuilt after every move), so reuse the pictures.
         static readonly Dictionary<string, Texture2D> cache = new Dictionary<string, Texture2D>();
 
-        /// <summary>
-        /// Draws the text as a white picture, centred, wrapping words so no line is wider than maxWidth
-        /// (measured in font pixels, before scaling up).
-        /// </summary>
-        public static Texture2D Render(string text, int maxWidth)
+        /// <summary>Text to pixel picture (cached).</summary>
+        public static Texture2D Render(string text, int maxWidth, bool outline = false, bool leftAlign = false)
         {
-            string key = maxWidth + "|" + text;
+            string key = maxWidth + "|" + outline + "|" + leftAlign + "|" + text;
             if (cache.TryGetValue(key, out var cached) && cached != null) return cached;
 
+            var texture = RenderPartial(text, maxWidth, outline, int.MaxValue, leftAlign);
+            cache[key] = texture;
+            return texture;
+        }
+
+        /// <summary>Letter count.</summary>
+        public static int LetterCount(string text) => text.Replace(" ", "").Replace("\n", "").Length;
+
+        /// <summary>Draws only the first few letters (not cached).</summary>
+        public static Texture2D RenderPartial(string text, int maxWidth, bool outline, int visibleLetters,
+                                              bool leftAlign = false)
+        {
             List<string> lines = Wrap(text.ToUpperInvariant(), maxWidth);
-            int width = 1;
-            foreach (var line in lines) width = Mathf.Max(width, Measure(line));
-            int height = Mathf.Max(1, lines.Count * (GlyphHeight + LineGap) - LineGap);
+            int pad = outline ? 1 : 0; // room for the outline around the edge
+            int textWidth = 1;
+            foreach (var line in lines) textWidth = Mathf.Max(textWidth, Measure(line));
+            int width = textWidth + pad * 2;
+            int height = Mathf.Max(1, lines.Count * (GlyphHeight + LineGap) - LineGap) + pad * 2;
 
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
@@ -96,14 +101,16 @@ namespace SelfEsteem
             };
             var pixels = new Color32[width * height]; // starts fully transparent
             var white = new Color32(255, 255, 255, 255);
+            int drawn = 0;
 
-            for (int l = 0; l < lines.Count; l++)
+            for (int l = 0; l < lines.Count && drawn < visibleLetters; l++)
             {
-                int x = (width - Measure(lines[l])) / 2; // centre the line
-                int top = height - 1 - l * (GlyphHeight + LineGap);
+                int x = pad + (leftAlign ? 0 : (textWidth - Measure(lines[l])) / 2); // centre the line unless left-aligned
+                int top = height - 1 - pad - l * (GlyphHeight + LineGap);
 
                 foreach (char c in lines[l])
                 {
+                    if (drawn >= visibleLetters) break;
                     if (c == ' ') { x += SpaceWidth + LetterGap; continue; }
                     var glyph = GetGlyph(c, out int left, out int glyphWidth);
                     for (int row = 0; row < GlyphHeight; row++)
@@ -111,16 +118,41 @@ namespace SelfEsteem
                             if (glyph[row][left + col] == '#')
                                 pixels[(top - row) * width + x + col] = white;
                     x += glyphWidth + LetterGap;
+                    drawn++;
                 }
             }
 
+            if (outline) AddOutline(pixels, width, height);
+
             texture.SetPixels32(pixels);
             texture.Apply();
-            cache[key] = texture;
             return texture;
         }
 
-        /// <summary>Splits text into lines that fit, breaking between words. "\n" forces a new line.</summary>
+        /// <summary>Adds a black outline.</summary>
+        static void AddOutline(Color32[] pixels, int width, int height)
+        {
+            var black = new Color32(0, 0, 0, 255);
+            var lit = new bool[pixels.Length];
+            for (int i = 0; i < pixels.Length; i++) lit[i] = pixels[i].a > 0;
+
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    if (lit[y * width + x]) continue;
+                    bool touchesLetter = false;
+                    for (int dy = -1; dy <= 1 && !touchesLetter; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = x + dx, ny = y + dy;
+                            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                            if (lit[ny * width + nx]) { touchesLetter = true; break; }
+                        }
+                    if (touchesLetter) pixels[y * width + x] = black;
+                }
+        }
+
+        /// <summary>Word wrap.</summary>
         static List<string> Wrap(string text, int maxWidth)
         {
             var lines = new List<string>();
@@ -145,7 +177,7 @@ namespace SelfEsteem
             return lines;
         }
 
-        /// <summary>Width of one line in font pixels.</summary>
+        /// <summary>Line width.</summary>
         static int Measure(string line)
         {
             int width = 0;
@@ -157,7 +189,7 @@ namespace SelfEsteem
             return Mathf.Max(0, width - LetterGap);
         }
 
-        /// <summary>Finds the letter's pixels and trims empty columns so thin letters take less room.</summary>
+        /// <summary>Gets a letter.</summary>
         static string[] GetGlyph(char c, out int left, out int width)
         {
             if (!Glyphs.TryGetValue(c, out var glyph)) glyph = Glyphs['?']; // unknown character

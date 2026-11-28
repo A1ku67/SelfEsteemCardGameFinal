@@ -2,13 +2,7 @@ using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>
-    /// THE CARDS. There are 5 different cards. Whenever you draw, one of these is picked
-    /// at random, so you can get the same card more than once.
-    ///
-    /// To add a card: copy one of the blocks below, change the values, and it's in the game.
-    /// To add its picture: put a PNG named after ArtName into Assets/Resources/CardArt/.
-    /// </summary>
+    /// <summary>All 5 cards.</summary>
     public static class CardLibrary
     {
         public static readonly CardData[] AllCards =
@@ -16,48 +10,43 @@ namespace SelfEsteem
             new CardData
             {
                 Title = "Worth",
-                Flavor = "You matter, just as you are.",
                 ArtName = "Worth",
                 Cost = 1,
-                Esteem = 2,
+                Esteem = 2,       // grow your Self-Esteem
             },
             new CardData
             {
                 Title = "Virtue",
-                Flavor = "Remember the good in you.",
                 ArtName = "Virtue",
-                Cost = 1,
-                Reduce = 3,
+                Cost = 0,
+                Block = 1,        // free, small block
             },
             new CardData
             {
                 Title = "Love",
-                Flavor = "You don't have to carry it alone.",
                 ArtName = "Love",
-                Cost = 2,
-                Reduce = 2,
-                Draw = 2,
+                Cost = 1,
+                Esteem = 1,
+                Draw = 1,         // a little Self-Esteem and a new card
             },
             new CardData
             {
                 Title = "Patience",
-                Flavor = "Growth takes time.",
                 ArtName = "Patience",
                 Cost = 1,
-                Resilience = 3,
+                Resilience = 2,   // save up protection for later attacks
             },
             new CardData
             {
                 Title = "Overcome",
-                Flavor = "Your phone doesn't get the final word.",
                 ArtName = "Overcome",
                 Cost = 2,
-                Silence = true,
-                Esteem = 1,
+                BlockAll = true,
+                Esteem = 2,       // shut the phone down and feel good about it
             },
         };
 
-        /// <summary>Picks a random card. Duplicates are allowed.</summary>
+        /// <summary>Random card.</summary>
         public static CardData RandomCard()
         {
             return AllCards[Random.Range(0, AllCards.Length)].Copy();

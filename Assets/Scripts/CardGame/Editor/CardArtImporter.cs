@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace SelfEsteem.EditorTools
 {
-    /// <summary>
-    /// Any image dropped anywhere inside Assets/Resources/ (cards, backgrounds, enemies...) is automatically
-    /// set up as a crisp pixel-art sprite (no blurring, no compression), so you don't have to change
-    /// import settings by hand.
-    /// </summary>
+    /// <summary>Imports pictures as sharp pixel art.</summary>
     public class CardArtImporter : AssetPostprocessor
     {
         void OnPreprocessTexture()
