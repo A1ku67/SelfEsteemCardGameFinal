@@ -7,90 +7,96 @@ namespace SelfEsteem
     /// <summary>
     /// Draws one card in your hand.
     ///
-    ///  ┌──────────────────┐
-    ///  │(1)   Title       │
-    ///  │ ┌──────────────┐ │
-    ///  │ │   PICTURE    │ │  <- PNG from Assets/Resources/CardArt/<ArtName>.png
-    ///  │ └──────────────┘ │     (shows a placeholder box until you add one)
-    ///  │   rules text     │
-    ///  │   flavor text    │
-    ///  └──────────────────┘
+    ///   ┌────────────────┐
+    ///   │ Title          │  <- info box: only shows while the mouse is over the card
+    ///   │ Cost / rules   │
+    ///   └────────────────┘
+    ///   ┌──────────┐
+    ///   │          │
+    ///   │ PICTURE  │  <- the whole card is the PNG from Assets/Resources/CardArt/<ArtName>.png
+    ///   │          │     (plain white until that PNG exists)
+    ///   └──────────┘
     /// </summary>
     public static class CardView
     {
-        // Card size and picture size in pixels. Change these to resize cards.
-        public static readonly Vector2 CardSize = new Vector2(250, 360);
-        public static readonly Vector2 ArtSize = new Vector2(220, 150);
+        // Card size on screen. The art is 52x65 pixels, so this is exactly 5x bigger.
+        public static readonly Vector2 CardSize = new Vector2(260, 325);
 
-        static readonly Color PlaceholderColor = new Color(0, 0, 0, 0.15f);
-        static readonly Vector2 Top = new Vector2(0.5f, 1);
-        static readonly Vector2 Bottom = new Vector2(0.5f, 0);
+        // Info box above the card
+        const float InfoWidth = 300;
+        const float InfoGap = 14; // space between the card and the info box
+        static readonly Color InfoBackground = new Color(0.08f, 0.08f, 0.14f, 0.95f);
 
         public static void Create(Transform parent, CardData card, GameManager game)
         {
             bool playable = game.CanPlay(card);
 
-            // Card background
-            var cardRect = Box(parent, card.Title, card.Color);
+            // --- Card body: the picture fills the whole card ---
+            var cardRect = Box(parent, card.Title, Color.white);
             cardRect.sizeDelta = CardSize;
             cardRect.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(5, -5);
-            cardRect.gameObject.AddComponent<CanvasGroup>().alpha = playable ? 1f : 0.45f; // fade cards you can't afford
+
+            Sprite art = LoadArt(card.ArtName);
+            if (art != null) cardRect.GetComponent<Image>().sprite = art; // no picture yet = plain white card
+
+            // Fade cards you can't afford
+            cardRect.gameObject.AddComponent<CanvasGroup>().alpha = playable ? 1f : 0.45f;
 
             // Clicking the card plays it
             var button = cardRect.gameObject.AddComponent<Button>();
             button.interactable = playable;
             button.onClick.AddListener(() => game.Play(card));
-            if (playable) cardRect.gameObject.AddComponent<CardHover>();
 
-            // Energy cost (top-left circle)
-            var cost = Box(cardRect, "Cost", TextDark);
-            Place(cost, new Vector2(0, 1), new Vector2(8, -8), new Vector2(46, 46));
-            Stretch(Label(cost, card.Cost.ToString(), 30, TextAnchor.MiddleCenter, Gold, FontStyle.Bold).rectTransform);
-
-            // Title
-            var title = Label(cardRect, card.Title, 24, TextAnchor.MiddleCenter, TextDark, FontStyle.Bold);
-            PlaceWide(title.rectTransform, 1, new Vector2(18, -8), new Vector2(-70, 50));
-
-            // Picture
-            CreateArt(cardRect, card);
-
-            // Rules text
-            var rules = Label(cardRect, card.RulesText(), 21, TextAnchor.MiddleCenter, TextDark);
-            Place(rules.rectTransform, Top, new Vector2(0, -218), new Vector2(CardSize.x - 24, 80));
-
-            // Flavor text
-            var flavor = Label(cardRect, card.Flavor, 17, TextAnchor.LowerCenter,
-                               new Color(TextDark.r, TextDark.g, TextDark.b, 0.7f), FontStyle.Italic);
-            Place(flavor.rectTransform, Bottom, new Vector2(0, 12), new Vector2(CardSize.x - 24, 50));
+            // --- Info box, shown on hover ---
+            var hover = cardRect.gameObject.AddComponent<CardHover>();
+            hover.Info = CreateInfoBox(cardRect, card, playable);
         }
 
-        static void CreateArt(RectTransform cardRect, CardData card)
+        static GameObject CreateInfoBox(RectTransform cardRect, CardData card, bool playable)
         {
-            var artRect = Box(cardRect, "Art", PlaceholderColor);
-            Place(artRect, Top, new Vector2(0, -62), ArtSize);
-            var image = artRect.GetComponent<Image>();
-            image.raycastTarget = false;
+            var info = Box(cardRect, "Info", InfoBackground);
+            info.anchorMin = info.anchorMax = new Vector2(0.5f, 1); // sits on top of the card...
+            info.pivot = new Vector2(0.5f, 0);                      // ...growing upwards
+            info.anchoredPosition = new Vector2(0, InfoGap);
+            info.sizeDelta = new Vector2(InfoWidth, 0);
+            info.gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.25f);
 
-            Sprite sprite = LoadArt(card.ArtName);
-            if (sprite != null)
-            {
-                image.sprite = sprite;
-                image.color = Color.white;
-                image.preserveAspect = true;
-            }
-            else
-            {
-                // PLACEHOLDER: shown until the PNG exists.
-                Stretch(Label(artRect, $"Image goes here\n<size=14>CardArt/{card.ArtName}.png</size>", 18,
-                              TextAnchor.MiddleCenter, new Color(TextDark.r, TextDark.g, TextDark.b, 0.6f)).rectTransform);
-            }
+            // The box ignores the card's fade and never blocks the mouse
+            var group = info.gameObject.AddComponent<CanvasGroup>();
+            group.ignoreParentGroups = true;
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            // Stack the text lines and size the box to fit them
+            var stack = info.gameObject.AddComponent<VerticalLayoutGroup>();
+            stack.padding = new RectOffset(16, 16, 12, 14);
+            stack.spacing = 6;
+            stack.childAlignment = TextAnchor.UpperCenter;
+            stack.childControlWidth = stack.childControlHeight = true;
+            stack.childForceExpandWidth = true;
+            stack.childForceExpandHeight = false;
+            info.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            Label(info, card.Title, 28, TextAnchor.MiddleCenter, Gold, FontStyle.Bold);
+
+            string costLine = card.Cost == 1 ? "Cost: 1 Energy" : $"Cost: {card.Cost} Energy";
+            if (!playable) costLine += "  <color=#ff9999>(not enough)</color>";
+            Label(info, costLine, 20, TextAnchor.MiddleCenter, new Color(0.8f, 0.82f, 0.9f));
+
+            Label(info, card.RulesText(), 22, TextAnchor.MiddleCenter, TextLight);
+            Label(info, card.Flavor, 18, TextAnchor.MiddleCenter, new Color(0.75f, 0.77f, 0.86f), FontStyle.Italic);
+
+            info.gameObject.SetActive(false); // hidden until you hover
+            return info.gameObject;
         }
 
         /// <summary>Loads Assets/Resources/CardArt/&lt;name&gt;.png. Returns null if it isn't there yet.</summary>
         static Sprite LoadArt(string artName)
         {
             if (string.IsNullOrEmpty(artName)) return null;
-            return Resources.Load<Sprite>($"{GameSettings.CardArtFolder}/{artName}");
+            var sprite = Resources.Load<Sprite>($"{GameSettings.CardArtFolder}/{artName}");
+            if (sprite != null) sprite.texture.filterMode = FilterMode.Point; // keep pixel art sharp
+            return sprite;
         }
     }
 }

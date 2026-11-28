@@ -12,10 +12,9 @@ namespace SelfEsteem
     public class CardData
     {
         // --- What the card looks like ---
-        public string Title;     // name shown at the top of the card
-        public string Flavor;    // small italic line at the bottom
-        public string ArtName;   // image file name (no ".png") in Assets/Resources/CardArt/
-        public Color Color;      // background colour of the card
+        public string Title;     // name shown in the info box when you hover
+        public string Flavor;    // small italic line in the info box
+        public string ArtName;   // picture file name (no ".png") in Assets/Resources/CardArt/ - it fills the whole card
 
         // --- What it costs ---
         public int Cost;         // energy needed to play it

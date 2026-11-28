@@ -18,7 +18,6 @@ namespace SelfEsteem
                 Title = "Worth",
                 Flavor = "You matter, just as you are.",
                 ArtName = "Worth",
-                Color = new Color(0.99f, 0.84f, 0.45f), // yellow
                 Cost = 1,
                 Esteem = 2,
             },
@@ -27,7 +26,6 @@ namespace SelfEsteem
                 Title = "Virtue",
                 Flavor = "Remember the good in you.",
                 ArtName = "Virtue",
-                Color = new Color(0.52f, 0.72f, 0.98f), // blue
                 Cost = 1,
                 Reduce = 3,
             },
@@ -36,7 +34,6 @@ namespace SelfEsteem
                 Title = "Love",
                 Flavor = "You don't have to carry it alone.",
                 ArtName = "Love",
-                Color = new Color(0.55f, 0.85f, 0.60f), // green
                 Cost = 2,
                 Reduce = 2,
                 Draw = 2,
@@ -46,7 +43,6 @@ namespace SelfEsteem
                 Title = "Patience",
                 Flavor = "Growth takes time.",
                 ArtName = "Patience",
-                Color = new Color(0.97f, 0.63f, 0.75f), // pink
                 Cost = 1,
                 Resilience = 3,
             },
@@ -55,7 +51,6 @@ namespace SelfEsteem
                 Title = "Determination",
                 Flavor = "The critic doesn't get the final word.",
                 ArtName = "Determination",
-                Color = new Color(0.74f, 0.60f, 0.96f), // purple
                 Cost = 2,
                 Silence = true,
             },
