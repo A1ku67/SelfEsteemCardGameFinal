@@ -36,6 +36,11 @@ namespace SelfEsteem
         public const string MusicTrack = "Audio/BossMusic";
         public const float MusicVolume = 0.5f;  // 0 = silent, 1 = full volume
 
+        // Chill music: Assets/Resources/Audio/ChillMusic.wav, fades in at this much Self-Esteem
+        public const string ChillMusicTrack = "Audio/ChillMusic";
+        public const int ChillMusicAt = 20;
+        public const float MusicFadeSeconds = 3f; // how long the crossfade takes
+
         // Card images live in Assets/Resources/<this folder>/
         public const string CardArtFolder = "CardArt";
 
