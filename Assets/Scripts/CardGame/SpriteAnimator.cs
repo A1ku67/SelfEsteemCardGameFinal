@@ -21,7 +21,7 @@ namespace SelfEsteem
         /// <summary>Starts the animation.</summary>
         public void Play(Texture2D sheet, int frameCount, float fps)
         {
-            sheet.filterMode = FilterMode.Point; // keep pixel art sharp
+            sheet.filterMode = FilterMode.Point; // sharp pixels
             int frameWidth = sheet.width / frameCount;
 
             frames = new Sprite[frameCount];
@@ -44,7 +44,7 @@ namespace SelfEsteem
 
         void Update()
         {
-            // Animation
+            // Animate
             if (frames != null && frames.Length > 0)
             {
                 timer += Time.deltaTime;
@@ -52,7 +52,7 @@ namespace SelfEsteem
                 image.sprite = frames[frame];
             }
 
-            // Shake (gets weaker as it finishes)
+            // Shake
             if (shakeTimeLeft > 0)
             {
                 shakeTimeLeft -= Time.deltaTime;

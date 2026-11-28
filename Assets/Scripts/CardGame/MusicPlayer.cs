@@ -2,16 +2,16 @@ using UnityEngine;
 
 namespace SelfEsteem
 {
-    /// <summary>Boss music that fades into chill music at high Self-Esteem.</summary>
+    /// <summary>Crossfades boss and chill music.</summary>
     public class MusicPlayer : MonoBehaviour
     {
         AudioSource boss, chill;
         GameManager game;
-        float chillAmount; // 0 = all boss music, 1 = all chill music
+        float chillAmount; // 0 boss, 1 chill
 
         void Start()
         {
-            // Something has to "hear" the sound. The scene's camera usually does; if not, we do.
+            // Make sure audio can be heard
             if (FindObjectOfType<AudioListener>() == null)
                 gameObject.AddComponent<AudioListener>();
 
@@ -23,7 +23,7 @@ namespace SelfEsteem
 
         void Update()
         {
-            // Fade towards chill music at ChillMusicAt Self-Esteem or more, back to boss music below it
+            // Crossfade by Self-Esteem
             bool wantChill = game != null && game.Esteem >= GameSettings.ChillMusicAt;
             float step = Time.deltaTime / GameSettings.MusicFadeSeconds;
             chillAmount = Mathf.MoveTowards(chillAmount, wantChill ? 1 : 0, step);
@@ -36,7 +36,7 @@ namespace SelfEsteem
             if (chill != null) chill.volume = GameSettings.MusicVolume * chillAmount;
         }
 
-        // Both tracks loop the whole time; only their volumes change
+        // Looping music track
         AudioSource MakeSource(string track)
         {
             var clip = Resources.Load<AudioClip>(track);

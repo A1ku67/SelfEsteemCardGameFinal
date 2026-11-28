@@ -25,9 +25,9 @@ namespace SelfEsteem
             var go = new GameObject("PixelText", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<RawImage>();
-            image.color = color; // tints the letters; the black outline stays black
+            image.color = color; // tint
             image.raycastTarget = false;
-            go.AddComponent<LayoutElement>(); // tells layout groups how big it is
+            go.AddComponent<LayoutElement>(); // for layouts
 
             if (!outline)
             {
@@ -71,13 +71,13 @@ namespace SelfEsteem
             var root = new GameObject(label, typeof(RectTransform)).GetComponent<RectTransform>();
             root.SetParent(parent, false);
 
-            // Coloured inside, one pixel in from the outline
+            // Fill
             var fill = Box(root, "Fill", color);
             Stretch(fill);
             fill.offsetMin = new Vector2(pixel, pixel);
             fill.offsetMax = new Vector2(-pixel, -pixel);
 
-            // Darker strip along the bottom, so the button looks raised
+            // Bottom shade
             var shade = Box(fill, "Shade", Color.Lerp(color, Color.black, 0.35f));
             shade.anchorMin = Vector2.zero;
             shade.anchorMax = new Vector2(1, 0);
@@ -87,14 +87,14 @@ namespace SelfEsteem
 
             PixelOutline(root, pixel, Color.white);
 
-            // Label, nudged up a little so it sits above the dark strip
+            // Label
             var text = PixelLabel(root, label, textScale, Color.white, 2000);
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             text.rectTransform.anchoredPosition = new Vector2(0, pixel / 2f);
 
-            root.gameObject.AddComponent<CardHover>(); // grows slightly on hover
+            root.gameObject.AddComponent<CardHover>(); // hover grow
             var button = root.gameObject.AddComponent<Button>();
-            button.targetGraphic = fill.GetComponent<Image>(); // darkens when you press it
+            button.targetGraphic = fill.GetComponent<Image>(); // press tint
             button.onClick.AddListener(onClick);
             return button;
         }

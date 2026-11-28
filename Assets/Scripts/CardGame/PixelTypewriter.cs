@@ -16,13 +16,13 @@ namespace SelfEsteem
         string text = null;
         int totalLetters, shownLetters;
         float timer;
-        Texture2D ownTexture; // the picture we made, so we can clean it up
+        Texture2D ownTexture; // texture to clean up
 
         void Awake() => label = GetComponent<RawImage>();
 
         public void Type(string newText)
         {
-            if (newText == text) return; // already typing / typed this one
+            if (newText == text) return; // same text
             text = newText;
             totalLetters = PixelFont.LetterCount(text);
             shownLetters = 0;

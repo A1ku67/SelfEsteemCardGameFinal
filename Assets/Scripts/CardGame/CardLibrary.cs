@@ -12,14 +12,14 @@ namespace SelfEsteem
                 Title = "Worth",
                 ArtName = "Worth",
                 Cost = 1,
-                Esteem = 2,       // grow your Self-Esteem
+                Esteem = 2,       // grow
             },
             new CardData
             {
                 Title = "Virtue",
                 ArtName = "Virtue",
                 Cost = 0,
-                Block = 1,        // free, small block
+                Block = 1,        // free block
             },
             new CardData
             {
@@ -27,14 +27,14 @@ namespace SelfEsteem
                 ArtName = "Love",
                 Cost = 1,
                 Esteem = 1,
-                Draw = 1,         // a little Self-Esteem and a new card
+                Draw = 1,         // grow + draw
             },
             new CardData
             {
                 Title = "Patience",
                 ArtName = "Patience",
                 Cost = 1,
-                Resilience = 2,   // save up protection for later attacks
+                Resilience = 2,   // save protection
             },
             new CardData
             {
@@ -42,7 +42,7 @@ namespace SelfEsteem
                 ArtName = "Overcome",
                 Cost = 2,
                 BlockAll = true,
-                Esteem = 2,       // shut the phone down and feel good about it
+                Esteem = 2,       // block + grow
             },
         };
 

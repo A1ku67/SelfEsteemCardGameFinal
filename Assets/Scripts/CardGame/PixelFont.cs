@@ -8,8 +8,8 @@ namespace SelfEsteem
     public static class PixelFont
     {
         public const int GlyphHeight = 7;
-        const int LetterGap = 1;   // pixels between letters
-        const int LineGap = 3;     // pixels between lines
+        const int LetterGap = 1;   // letter spacing
+        const int LineGap = 3;     // line spacing
         const int SpaceWidth = 3;
 
         static readonly Dictionary<char, string[]> Glyphs = new Dictionary<char, string[]>
@@ -66,7 +66,7 @@ namespace SelfEsteem
             [')'] = new[] { ".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..." },
         };
 
-        // Same text is drawn many times (the hand is rebuilt after every move), so reuse the pictures.
+        // Reuse rendered text
         static readonly Dictionary<string, Texture2D> cache = new Dictionary<string, Texture2D>();
 
         /// <summary>Text to pixel picture (cached).</summary>
@@ -88,7 +88,7 @@ namespace SelfEsteem
                                               bool leftAlign = false)
         {
             List<string> lines = Wrap(text.ToUpperInvariant(), maxWidth);
-            int pad = outline ? 1 : 0; // room for the outline around the edge
+            int pad = outline ? 1 : 0; // outline room
             int textWidth = 1;
             foreach (var line in lines) textWidth = Mathf.Max(textWidth, Measure(line));
             int width = textWidth + pad * 2;
@@ -99,13 +99,13 @@ namespace SelfEsteem
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
             };
-            var pixels = new Color32[width * height]; // starts fully transparent
+            var pixels = new Color32[width * height]; // transparent
             var white = new Color32(255, 255, 255, 255);
             int drawn = 0;
 
             for (int l = 0; l < lines.Count && drawn < visibleLetters; l++)
             {
-                int x = pad + (leftAlign ? 0 : (textWidth - Measure(lines[l])) / 2); // centre the line unless left-aligned
+                int x = pad + (leftAlign ? 0 : (textWidth - Measure(lines[l])) / 2); // centre line
                 int top = height - 1 - pad - l * (GlyphHeight + LineGap);
 
                 foreach (char c in lines[l])
@@ -192,7 +192,7 @@ namespace SelfEsteem
         /// <summary>Gets a letter.</summary>
         static string[] GetGlyph(char c, out int left, out int width)
         {
-            if (!Glyphs.TryGetValue(c, out var glyph)) glyph = Glyphs['?']; // unknown character
+            if (!Glyphs.TryGetValue(c, out var glyph)) glyph = Glyphs['?']; // unknown char
 
             left = glyph[0].Length;
             int right = -1;

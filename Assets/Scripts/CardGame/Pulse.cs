@@ -5,7 +5,7 @@ namespace SelfEsteem
     /// <summary>Heartbeat pulse.</summary>
     public class Pulse : MonoBehaviour
     {
-        public float Amount = 0.05f;  // how much bigger it gets (5%)
+        public float Amount = 0.05f;  // size change
         public float Speed = 3f;
 
         void Update()

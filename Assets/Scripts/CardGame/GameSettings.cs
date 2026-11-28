@@ -4,47 +4,47 @@ namespace SelfEsteem
     public static class GameSettings
     {
         // Self-Esteem
-        public const int StartEsteem = 12;   // what you start the game with
-        public const int MaxEsteem = 30;     // reach this to WIN (drop to 0 and you lose)
+        public const int StartEsteem = 12;   // starting value
+        public const int MaxEsteem = 30;     // win at this
 
-        // Each round
-        public const int EnergyPerTurn = 2;  // energy you get to spend on cards every round (2 = pick 2 of your 3 cards)
-        public const int HandSize = 3;       // at the start of each round your hand is topped up to this many cards
-        public const int MaxHandSize = 6;    // hand can never go above this (extra draws are skipped)
+        // Turns
+        public const int EnergyPerTurn = 2;  // energy per turn
+        public const int HandSize = 3;       // hand refills to this
+        public const int MaxHandSize = 6;    // hand limit
 
-        // The enemy (the phone)
-        public const int EnemyAttackEvery = 2;  // attacks every this-many turns
-        public const int EnemyMinDamage = 1;    // each attack deals a random amount between these two
+        // Phone enemy
+        public const int EnemyAttackEvery = 2;  // attack every N turns
+        public const int EnemyMinDamage = 1;    // damage range
         public const int EnemyMaxDamage = 2;
 
-        // Enemy picture: a sprite sheet with its animation frames side by side, left to right
-        public const string EnemySpriteSheet = "Enemies/Phone"; // Assets/Resources/Enemies/Phone.png
+        // Phone sprite sheet
+        public const string EnemySpriteSheet = "Enemies/Phone"; // Resources path
         public const int EnemyFrameCount = 4;
         public const float EnemyFramesPerSecond = 6;
-        public const int EnemyScale = 7;        // 64x64 frames are shown 7x bigger (448x448)
-        public const float TypingSpeed = 30;    // letters per second when the phone's insult is typed out
+        public const int EnemyScale = 7;        // display size
+        public const float TypingSpeed = 30;    // letters per second
 
-        // Main character portrait (bottom-left): first 64x64 frame of Assets/Resources/Characters/Player.png
+        // Player portrait
         public const string PlayerPicture = "Characters/Player";
-        public const int PlayerScale = 4;       // shown 4x bigger (256x256)
+        public const int PlayerScale = 4;       // display size
 
-        // Big heart behind the "you win" text: Assets/Resources/UI/Heart.png
+        // Win heart
         public const string WinHeartPicture = "UI/Heart";
-        public const int WinHeartScale = 10;    // 64x64 shown 10x bigger (640x640)
+        public const int WinHeartScale = 10;    // display size
 
-        // Background music: Assets/Resources/Audio/BossMusic.wav, loops forever
+        // Boss music
         public const string MusicTrack = "Audio/BossMusic";
-        public const float MusicVolume = 0.5f;  // 0 = silent, 1 = full volume
+        public const float MusicVolume = 0.5f;  // 0 to 1
 
-        // Chill music: Assets/Resources/Audio/ChillMusic.wav, fades in at this much Self-Esteem
+        // Chill music
         public const string ChillMusicTrack = "Audio/ChillMusic";
         public const int ChillMusicAt = 20;
-        public const float MusicFadeSeconds = 3f; // how long the crossfade takes
+        public const float MusicFadeSeconds = 3f; // fade time
 
-        // Card images live in Assets/Resources/<this folder>/
+        // Card art folder
         public const string CardArtFolder = "CardArt";
 
-        // Background picture: Assets/Resources/Backgrounds/Forest.png (fills the whole screen)
+        // Background picture
         public const string BackgroundFolder = "Backgrounds";
         public const string BackgroundImage = "Forest";
     }

@@ -20,40 +20,40 @@ namespace SelfEsteem
 
         const float CornerMargin = 40;
 
-        // Self-Esteem meter at the bottom of the screen
+        // Self-Esteem bar
         static readonly Vector2 MeterSize = new Vector2(900, 64);
         const float MeterFromBottom = 24;
-        const int OutlinePixel = 4;    // thickness of the white pixel outline (meter and buttons)
+        const int OutlinePixel = 4;    // outline thickness
         const int MeterTextScale = 3;
 
-        // End-turn button, bottom-right
+        // End turn button
         const string EndTurnText = "Let it slide...";
         static readonly Color EndTurnColor = new Color(0.30f, 0.62f, 0.38f); // green
         static readonly Vector2 EndTurnSize = new Vector2(360, 88);
         const int EndTurnTextScale = 4;
 
-        // Pixel text sizes (how many screen pixels one font pixel becomes)
-        const int TurnTextScale = 9;   // big "TURN 3" in the top-left
-        const int StatTextScale = 4;   // "ENERGY" and "RESILIENCE" just above the meter
-        const int InsultTextScale = 4; // the phone's typed-out insult
-        const int DamageTextScale = 3; // "2 DAMAGE" under it
+        // Text sizes
+        const int TurnTextScale = 9;   // turn counter
+        const int StatTextScale = 4;   // energy / resilience
+        const int InsultTextScale = 4; // insult
+        const int DamageTextScale = 3; // damage
         const float InsultWidth = 560;
 
-        // Turn log (left) and how to play (right)
+        // Side text
         const int SideTitleScale = 4;
         const int SideTextScale = 3;
         const float SideWidth = 460;
-        const float SideTop = 200;     // from the middle of the screen
-        const float SideTitleGap = 48; // title height + space under it
+        const float SideTop = 200;     // from screen middle
+        const float SideTitleGap = 48; // title gap
 
-        // Player portrait bubble, bottom-left (sizes in art pixels; each one is BubblePixel screen pixels)
+        // Portrait bubble
         const int BubbleArtSize = 72;
         const int BubbleCornerRadius = 12;
         const int BubblePixel = 4;
 
         GameManager game;
 
-        // Things that change during the game
+        // Updated each refresh
         RectTransform esteemFill, hand;
         RawImage esteemLabel, turnLabel, energyLabel, resilienceLabel, damageLabel, logLabel;
         RawImage overlayTitle, overlaySubtitle;
@@ -79,7 +79,7 @@ namespace SelfEsteem
 
         Transform CreateCanvas()
         {
-            // Needed for clicks to work
+            // For clicks
             if (FindObjectOfType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             if (Camera.main != null) Camera.main.backgroundColor = Background;
@@ -98,13 +98,13 @@ namespace SelfEsteem
         /// <summary>Background that fills the screen.</summary>
         void BuildBackground(Transform root)
         {
-            var holder = Box(root, "Background", Background); // plain colour shows if the picture is missing
+            var holder = Box(root, "Background", Background); // fallback colour
             Stretch(holder);
-            holder.gameObject.AddComponent<RectMask2D>();      // trims the zoomed edges
+            holder.gameObject.AddComponent<RectMask2D>();      // crop
 
             var sprite = Resources.Load<Sprite>($"{GameSettings.BackgroundFolder}/{GameSettings.BackgroundImage}");
             if (sprite == null) return;
-            sprite.texture.filterMode = FilterMode.Point;      // keep pixel art sharp
+            sprite.texture.filterMode = FilterMode.Point;      // sharp pixels
 
             var picture = Box(holder, "Picture", Color.white);
             picture.GetComponent<Image>().sprite = sprite;
@@ -117,7 +117,7 @@ namespace SelfEsteem
         /// <summary>Phone and its insult.</summary>
         void BuildEnemy(Transform root)
         {
-            // Animated phone, top centre
+            // Phone
             var phone = Box(root, "Enemy", Color.white);
             phone.GetComponent<Image>().raycastTarget = false;
             var sheet = Resources.Load<Texture2D>(GameSettings.EnemySpriteSheet);
@@ -127,8 +127,7 @@ namespace SelfEsteem
             if (sheet != null)
                 enemy.Play(sheet, GameSettings.EnemyFrameCount, GameSettings.EnemyFramesPerSecond);
 
-            // To the right of the phone: the insult (typed out) with the damage underneath.
-            // No box - white pixel text with a black outline.
+            // Insult and damage
             var speech = new GameObject("PhoneSays", typeof(RectTransform)).GetComponent<RectTransform>();
             speech.SetParent(root, false);
             Place(speech, TopCenter, new Vector2(frameSize / 2 + 40 + InsultWidth / 2, -110), new Vector2(InsultWidth, 0));
@@ -149,7 +148,7 @@ namespace SelfEsteem
             damageLabel = PixelLabel(speech, "", DamageTextScale, DamageRed, InsultWidth, outline: true);
         }
 
-        // Turn log (left) and how to play (right)
+        // Side text
         void BuildSidePanels(Transform root)
         {
             var logTitle = PixelLabel(root, "What happened", SideTitleScale, Gold, SideWidth, outline: true, leftAlign: true);
@@ -173,12 +172,12 @@ namespace SelfEsteem
         {
             hand = new GameObject("Hand", typeof(RectTransform)).GetComponent<RectTransform>();
             hand.SetParent(root, false);
-            // Sits above the meter and the Energy / Resilience line
+            // Above the bar
             float statLine = PixelFont.GlyphHeight * StatTextScale;
             float aboveMeter = MeterFromBottom + MeterSize.y + 12 + statLine + 24;
             PlaceWide(hand, 0, new Vector2(0, aboveMeter), new Vector2(0, CardView.CardSize.y));
 
-            // Lines the cards up side by side, centred
+            // Card row
             var row = hand.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.childAlignment = TextAnchor.MiddleCenter;
             row.spacing = 24;
@@ -193,30 +192,30 @@ namespace SelfEsteem
             meter.SetParent(root, false);
             Place(meter, BottomCenter, new Vector2(0, MeterFromBottom), MeterSize);
 
-            // Dark inside of the bar
+            // Bar background
             var back = Box(meter, "Back", BarBack);
             Stretch(back);
             back.offsetMin = new Vector2(OutlinePixel, OutlinePixel);
             back.offsetMax = new Vector2(-OutlinePixel, -OutlinePixel);
 
-            // Gold fill (its width is set in Refresh)
+            // Fill
             esteemFill = Box(back, "Fill", Gold);
             Stretch(esteemFill);
 
-            // White pixel outline with rounded pixel corners
+            // Outline
             PixelOutline(meter, OutlinePixel, Color.white);
 
-            // "SELF-ESTEEM 12/30" in pixel text, centred on the bar
+            // Bar label
             esteemLabel = PixelLabel(meter, "", MeterTextScale, Color.white, MeterSize.x);
             esteemLabel.rectTransform.anchorMin = esteemLabel.rectTransform.anchorMax = Center;
 
-            // Energy (left end) and Resilience (right end) sit just on top of the bar
+            // Energy and Resilience
             energyLabel = PixelLabel(meter, "", StatTextScale, Color.white, 600);
             Pin(energyLabel, TopLeft, BottomLeft, new Vector2(0, 12));
             resilienceLabel = PixelLabel(meter, "", StatTextScale, Color.white, 600);
             Pin(resilienceLabel, new Vector2(1, 1), BottomRight, new Vector2(0, 12));
 
-            // End-turn button, bottom-right, in the same pixel-art style
+            // End turn button
             endTurnButton = PixelButton(root, EndTurnText, EndTurnColor, game.EndTurn, OutlinePixel, EndTurnTextScale);
             Place((RectTransform)endTurnButton.transform, BottomRight, new Vector2(-40, MeterFromBottom), EndTurnSize);
         }
@@ -234,7 +233,7 @@ namespace SelfEsteem
             var sheet = Resources.Load<Texture2D>(GameSettings.PlayerPicture);
             if (sheet == null) return;
             sheet.filterMode = FilterMode.Point;
-            int frame = sheet.height; // frames are square
+            int frame = sheet.height; // square frames
 
             PixelShapes.Bubble(BubbleArtSize, BubbleArtSize, BubbleCornerRadius, out var fillTexture, out var outlineTexture);
 
@@ -242,20 +241,20 @@ namespace SelfEsteem
             bubble.SetParent(root, false);
             Place(bubble, BottomLeft, new Vector2(CornerMargin, MeterFromBottom), Vector2.one * BubbleArtSize * BubblePixel);
 
-            // White inside. Also works as a mask so the character never pokes out of the bubble.
+            // White fill (also a mask)
             var fill = Box(bubble, "Fill", Color.white);
             Stretch(fill);
             fill.GetComponent<Image>().sprite = PixelShapes.ToSprite(fillTexture);
             fill.GetComponent<Image>().raycastTarget = false;
             fill.gameObject.AddComponent<Mask>().showMaskGraphic = true;
 
-            // The character, standing on the bottom of the bubble
+            // Character
             var person = Box(fill, "Player", Color.white);
             person.GetComponent<Image>().sprite = PixelShapes.ToSprite(sheet, new Rect(0, 0, frame, frame));
             person.GetComponent<Image>().raycastTarget = false;
             Place(person, BottomCenter, Vector2.zero, Vector2.one * frame * GameSettings.PlayerScale);
 
-            // Black pixel outline drawn on top
+            // Outline
             var line = Box(bubble, "Outline", Color.white);
             Stretch(line);
             line.GetComponent<Image>().sprite = PixelShapes.ToSprite(outlineTexture);
@@ -309,14 +308,14 @@ namespace SelfEsteem
         {
             if (game == null) return;
 
-            // Meter and counters
+            // Counters
             esteemFill.anchorMax = new Vector2((float)game.Esteem / GameSettings.MaxEsteem, 1);
             SetPixelText(esteemLabel, $"Self-Esteem {game.Esteem}/{GameSettings.MaxEsteem}", MeterTextScale, MeterSize.x);
             SetPixelText(turnLabel, $"Turn {game.Round}", TurnTextScale, 900);
             SetPixelText(energyLabel, $"Energy {game.Energy}/{GameSettings.EnergyPerTurn}", StatTextScale, 600);
             SetPixelText(resilienceLabel, $"Resilience {game.Resilience}", StatTextScale, 600);
 
-            // What the phone is saying (typed out) and how much it will hurt
+            // Phone insult
             if (game.EnemyAttacksThisTurn)
             {
                 insult.Type(game.Thought.Text);
@@ -333,11 +332,11 @@ namespace SelfEsteem
 
             SetPixelText(logLabel, string.Join("\n", game.Log), SideTextScale, SideWidth, outline: true, leftAlign: true);
 
-            // Rebuild the hand
+            // Hand
             for (int i = hand.childCount - 1; i >= 0; i--) Destroy(hand.GetChild(i).gameObject);
             foreach (var card in game.Hand) CardView.Create(hand, card, game);
 
-            // Game over screen
+            // Game over
             endTurnButton.interactable = !game.GameOver;
             overlay.SetActive(game.GameOver);
             if (winHeart != null) winHeart.SetActive(game.Won);

@@ -19,7 +19,7 @@ namespace SelfEsteem
                     if (!Inside(x, y, width, height, radius)) continue;
                     fillPixels[y * width + x] = white;
 
-                    // On the border if any neighbour is outside the shape
+                    // Border pixel
                     bool edge = !Inside(x - 1, y, width, height, radius) || !Inside(x + 1, y, width, height, radius)
                              || !Inside(x, y - 1, width, height, radius) || !Inside(x, y + 1, width, height, radius);
                     if (edge) outlinePixels[y * width + x] = black;
@@ -33,7 +33,7 @@ namespace SelfEsteem
         {
             if (x < 0 || y < 0 || x >= width || y >= height) return false;
 
-            // Distance from the pixel's centre to the nearest "corner circle" centre
+            // Rounded corners
             float px = x + 0.5f, py = y + 0.5f;
             float dx = px < radius ? radius - px : (px > width - radius ? px - (width - radius) : 0);
             float dy = py < radius ? radius - py : (py > height - radius ? py - (height - radius) : 0);

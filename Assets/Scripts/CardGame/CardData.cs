@@ -7,19 +7,19 @@ namespace SelfEsteem
     [System.Serializable]
     public class CardData
     {
-        // --- What the card looks like ---
-        public string Title;     // name shown above the card when you hover
-        public string ArtName;   // picture file name (no ".png") in Assets/Resources/CardArt/ - it fills the whole card
+        // Looks
+        public string Title;     // card name
+        public string ArtName;   // picture in Resources/CardArt
 
-        // --- What it costs ---
-        public int Cost;         // energy needed to play it
+        // Cost
+        public int Cost;         // energy cost
 
-        // --- What it does ---
-        public int Esteem;       // gain this much Self-Esteem
-        public int Block;        // block this much of the phone's attack this turn
-        public bool BlockAll;    // block the phone's whole attack this turn
-        public int Resilience;   // gain Resilience: blocks future damage and lasts until it's used up
-        public int Draw;         // draw this many extra cards
+        // Effects
+        public int Esteem;       // + Self-Esteem
+        public int Block;        // block damage
+        public bool BlockAll;    // block all damage
+        public int Resilience;   // + Resilience
+        public int Draw;         // draw cards
 
         /// <summary>Copies the card.</summary>
         public CardData Copy() => (CardData)MemberwiseClone();

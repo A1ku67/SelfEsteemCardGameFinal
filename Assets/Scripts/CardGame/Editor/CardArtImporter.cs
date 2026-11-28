@@ -13,7 +13,7 @@ namespace SelfEsteem.EditorTools
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.filterMode = FilterMode.Point;                            // keep pixels sharp
+            importer.filterMode = FilterMode.Point;                            // sharp pixels
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
         }

@@ -9,7 +9,7 @@ namespace SelfEsteem
         const float HoverScale = 1.08f;
         const float Speed = 15f;
 
-        public GameObject Info; // optional: shown only while hovering
+        public GameObject Info; // shown on hover
 
         Vector3 target = Vector3.one;
 

@@ -6,13 +6,13 @@ namespace SelfEsteem
     /// <summary>Game rules and turn flow.</summary>
     public class GameManager : MonoBehaviour
     {
-        // --- Current state (the UI reads these) ---
+        // Game state
         public int Esteem { get; private set; }
         public int Energy { get; private set; }
         public int Resilience { get; private set; }
         public int Round { get; private set; }
-        public ThoughtData Thought { get; private set; }  // null on turns when the phone isn't attacking
-        public int ThoughtIntensity { get; private set; } // damage the thought will do right now, after your cards
+        public ThoughtData Thought { get; private set; }  // null when not attacking
+        public int ThoughtIntensity { get; private set; } // damage left after blocks
         public bool GameOver { get; private set; }
         public bool Won { get; private set; }
 
@@ -50,10 +50,10 @@ namespace SelfEsteem
             Round++;
             Energy = GameSettings.EnergyPerTurn;
 
-            // Top the hand back up to the normal hand size.
+            // Refill hand
             DrawCards(GameSettings.HandSize - Hand.Count);
 
-            // The phone only attacks every few turns.
+            // Attack or charge
             if (Round % GameSettings.EnemyAttackEvery == 0)
             {
                 Thought = EnemyThoughts.Next();
@@ -80,7 +80,7 @@ namespace SelfEsteem
             Energy -= card.Cost;
             Hand.Remove(card);
 
-            // Apply each effect the card has.
+            // Apply effects
             if (card.BlockAll) ThoughtIntensity = 0;
             ThoughtIntensity = Mathf.Max(0, ThoughtIntensity - card.Block);
             Esteem = Mathf.Min(GameSettings.MaxEsteem, Esteem + card.Esteem);
@@ -100,9 +100,9 @@ namespace SelfEsteem
 
             if (EnemyAttacksThisTurn)
             {
-                ui.EnemyAttacked(); // shake the phone
+                ui.EnemyAttacked(); // shake phone
 
-                // Resilience soaks up damage first, then the rest hits Self-Esteem.
+                // Resilience absorbs first
                 int damage = ThoughtIntensity;
                 int blocked = Mathf.Min(Resilience, damage);
                 Resilience -= blocked;
@@ -141,7 +141,7 @@ namespace SelfEsteem
         void AddLog(string line)
         {
             Log.Add(line);
-            if (Log.Count > 6) Log.RemoveAt(0); // only keep the last few lines on screen
+            if (Log.Count > 6) Log.RemoveAt(0); // keep last 6
         }
     }
 }

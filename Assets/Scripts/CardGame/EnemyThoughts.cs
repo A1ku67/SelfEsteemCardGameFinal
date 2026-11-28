@@ -12,7 +12,7 @@ namespace SelfEsteem
     /// <summary>Phone insults.</summary>
     public static class EnemyThoughts
     {
-        // Add or change lines here.
+        // Insult lines
         static readonly string[] Lines =
         {
             "\"Everyone else's life looks perfect.\"",
